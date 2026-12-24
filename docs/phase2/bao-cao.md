@@ -61,12 +61,17 @@ Khác biệt này không đến từ việc gặp máy Kaggle nhanh hơn. Code �
 ### Đánh đổi chấp nhận
 
 - SQL viết tay phụ thuộc tên cột và kiểu enum của schema. Đổi schema phải sửa cả câu lệnh này, và cần integration test trên Postgres thật để giữ an toàn.
-- Khi nhiều lệnh cùng ghi một tài khoản, sao kê sắp theo `created_at` có thể lệch thứ tự so với số dư từng dòng. Số tiền không sai. Cách ghi cũ cũng bị, nên P2-02 không tạo ra lỗi này nhưng cũng chưa sửa.
 - Lệnh rút hoặc nạp bị từ chối tốn thêm một câu `SELECT` để biết trả `404`, `409` hay `400`.
 
 ### Kiểm tra tính đúng
 
 R1 đủ 60/60 lượt, số dư và sổ cái khớp ở mọi lượt. Bài 20 lệnh rút 10.000 cùng lúc trên số dư 100.000 cho đúng 10 lần `201`, 10 lần `409`, số dư 0 và 10 dòng `DEBIT`. Integration test trên Postgres cũng kiểm tra nạp vượt 18 chữ số bị từ chối và không ghi sổ cái. [CI của `ba9c5bc`](https://github.com/datdooo/SA_BankAccount/actions/runs/48334255613) xanh cả unit, integration, e2e và docker build.
+
+### Lỗi đã sửa sau khi đo
+
+Khi nhiều lệnh cùng ghi một tài khoản, sao kê sắp theo `created_at` từng lệch thứ tự so với số dư từng dòng. Số tiền không sai, và cách ghi cũ cũng bị. [PR datdooo/SA_BankAccount#18](https://github.com/datdooo/SA_BankAccount/pull/18) ngày 24/12/2026 lấy thời gian sau khi đã giữ khoá, cho cả rút, nạp và chuyển khoản. Giao dịch ghi trước bản sửa vẫn có thể lệch.
+
+R1 và R2 đo code trước bản sửa này; nhóm chưa đo lại trên Kaggle.
 
 ## 3. Vấn đề 2: tải đăng nhập (P2-03)
 
@@ -182,4 +187,4 @@ Baseline v2, R1 và R2 qua nginx đều đủ 60/60 lượt; đối chứng củ
 
 - ADR 0002 chấp nhận throughput đăng nhập giảm. Nếu sau này cần nhiều hơn: cấp thêm CPU cho `auth-api`, tăng `rate` theo và đo lại.
 - Đo thêm một lượt chia tiến trình nhưng không giới hạn tốc độ, để biết mỗi phần đóng góp bao nhiêu.
-- Sửa thứ tự sao kê khi nhiều lệnh cùng ghi một tài khoản: lấy thời gian sau khi đã giữ khoá, cho cả rút, nạp và chuyển khoản.
+- Đo lại rút tiền và chuyển khoản sau bản sửa thứ tự sao kê (PR datdooo/SA_BankAccount#18).

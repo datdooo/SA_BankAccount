@@ -12,7 +12,7 @@ Tài liệu ghi chép các đánh đổi kỹ thuật, bài học rút ra và đ
 – **Đánh đổi:** Cả 3 module phải scale cùng nhau. Nếu module `identity` bị nghẽn CPU do Bcrypt, toàn bộ instance ứng dụng bị ảnh hưởng. Tuy nhiên, nhờ tổ chức mã nguồn theo Clean Architecture và phân tách ranh giới module chặt chẽ qua Port và Adapter, việc tách thành các service riêng biệt trong tương lai là hoàn toàn khả thi mà không cần viết lại tầng Domain.  
 
 ### 1.2. Khóa dòng bi quan thay vì khóa lạc quan
-– **Quyết định:** Sử dụng câu lệnh SQL `SELECT ... FOR UPDATE` trực tiếp tại thời điểm bắt đầu giao dịch nạp, rút hoặc chuyển tiền.  
+– **Quyết định:** Chuyển tiền khóa hai tài khoản bằng `SELECT ... FOR UPDATE` ngay đầu transaction. Từ pha 2, nạp và rút dùng một câu lệnh SQL gộp: `UPDATE` có điều kiện tự khóa dòng, kiểm tra số dư và ghi sổ cái trong cùng câu lệnh ([ADR 0003](../phase2/adr/0003-giam-tranh-chap-tai-khoan-nong.md)).  
 – **Lý do lựa chọn:**  
   – Trong lĩnh vực tài chính ngân hàng, việc cho phép giao dịch ghi thất bại rồi bắt người dùng thử lại nhiều lần khi có xung đột cao mang lại trải nghiệm rất kém.  
   – Khóa bi quan ép các tiến trình cùng thao tác trên một tài khoản phải xếp hàng tuần tự trong hàng đợi của PostgreSQL, đảm bảo khi một giao dịch được xử lý, nó luôn đọc được số dư thực tế mới nhất.  
