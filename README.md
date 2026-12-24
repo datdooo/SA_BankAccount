@@ -68,7 +68,7 @@ flowchart TD
 ### 5 cơ chế cốt lõi đảm bảo an toàn tiền tệ
 
 1. **Khóa dòng dữ liệu:**
-   Khi nạp, rút hoặc chuyển tiền, hệ thống sử dụng khóa dòng `SELECT ... FOR UPDATE` trực tiếp trong transaction. Các giao dịch cạnh tranh trên cùng một tài khoản sẽ phải xếp hàng tuần tự, loại bỏ hoàn toàn hiện tượng dirty read hay race condition.
+   Nạp và rút dùng một câu lệnh SQL gộp: `UPDATE` có điều kiện vừa khóa dòng vừa kiểm tra số dư, rồi ghi sổ cái trong cùng câu lệnh (xem [ADR 0003](docs/phase2/adr/0003-giam-tranh-chap-tai-khoan-nong.md)). Chuyển khoản khóa hai tài khoản bằng `SELECT ... FOR UPDATE` trong transaction. Các giao dịch cạnh tranh trên cùng một tài khoản sẽ phải xếp hàng tuần tự, loại bỏ hoàn toàn hiện tượng dirty read hay race condition.
 2. **Sắp xếp thứ tự khóa để triệt tiêu deadlock:**
    Trong use case chuyển khoản giữa tài khoản A và B, hệ thống so sánh UUID và luôn khóa tài khoản có UUID nhỏ hơn trước. Dù client gọi A chuyển sang B hay B chuyển sang A đồng thời, cả 2 tiến trình đều xin khóa theo cùng một thứ tự, triệt tiêu hoàn toàn khả năng xảy ra deadlock.
 3. **Bảo toàn tính nguyên tử qua Unit of Work:**
