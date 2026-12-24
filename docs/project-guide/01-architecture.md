@@ -376,7 +376,7 @@ Các mũi tên từ use case tới DB biểu diễn thao tác qua transaction co
 
 | Tình huống | Cơ chế |
 | --- | --- |
-| Hai lần rút cùng số dư | Khóa dòng, đọc số dư trong transaction rồi kiểm tra |
+| Hai lần rút cùng số dư | Một câu SQL vừa khóa dòng, vừa kiểm tra và trừ số dư, vừa ghi sổ cái |
 | Lỗi giữa trừ nguồn và cộng đích | Toàn bộ cập nhật và lịch sử rollback |
 | Retry transfer | Khóa dòng nguồn kết hợp unique `(source, key)` và đọc kết quả cũ |
 | Đóng tài khoản đồng thời nạp tiền | UPDATE có điều kiện owner, ACTIVE và balance = 0; nếu không cập nhật được thì đọc lại |

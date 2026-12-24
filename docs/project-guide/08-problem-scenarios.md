@@ -7,10 +7,10 @@ Tài liệu phân tích chi tiết 9 tình huống biên và xung đột đồng
 – **Bối cảnh:** Tài khoản hiện có **100.000 VND**. Hai request từ ứng dụng di động gửi lên cùng một thời điểm, mỗi request yêu cầu rút **80.000 VND** (tổng số tiền muốn rút là 160.000 VND).  
 – **Nguy cơ tiềm ẩn:** Cả 2 luồng xử lý cùng đọc số dư tại một thời điểm thấy còn 100.000 VND, dẫn đến cả hai cùng cho phép trừ tiền và tài khoản bị âm thành **-60.000 VND**, gây thất thoát tiền của ngân hàng.  
 – **Giải pháp của hệ thống:**  
-  – Áp dụng khóa bi quan bằng câu lệnh `SELECT ... FOR UPDATE` trong transaction của PostgreSQL.  
-  – Khi request 1 đọc dữ liệu, dòng tài khoản đó bị khóa lại. Request 2 buộc phải tạm dừng và xếp hàng chờ ở cổng cơ sở dữ liệu.  
+  – Gộp kiểm tra số dư, trừ tiền và ghi sổ cái vào một câu lệnh SQL, với điều kiện `current_balance >= amount` nằm ngay trong `UPDATE` ([ADR 0003](../phase2/adr/0003-giam-tranh-chap-tai-khoan-nong.md)).  
+  – Khi request 1 chạy `UPDATE`, dòng tài khoản đó bị khóa lại. Request 2 buộc phải tạm dừng và xếp hàng chờ ở cổng cơ sở dữ liệu.  
   – Request 1 rút 80.000 VND, cập nhật số dư thành 20.000 VND, ghi sổ cái và commit. Khóa được giải phóng.  
-  – Request 2 nhận được quyền truy cập, đọc lại số dư mới là 20.000 VND, nhận thấy số dư không đủ nên ném ngoại lệ `InsufficientFundsError`.  
+  – PostgreSQL kiểm tra lại điều kiện của request 2 trên số dư mới là 20.000 VND, thấy không đủ nên không trừ tiền và không ghi sổ cái. Use case đọc lại tài khoản để xác định lý do rồi ném ngoại lệ `InsufficientFundsError`.  
 – **Kết quả thực tế:** 1 request thành công với mã 201 Created, 1 request bị từ chối với lỗi 409 Conflict. Số dư cuối cùng chính xác là 20.000 VND.  
 – **Vị trí mã nguồn:** [WithdrawMoneyUseCase](../../src/modules/money-movement/application/use-cases/withdraw-money.use-case.ts), [PrismaUnitOfWork](../../src/modules/money-movement/infrastructure/persistence/prisma-unit-of-work.ts).  
 
